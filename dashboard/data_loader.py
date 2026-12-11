@@ -62,7 +62,7 @@ CATEGORY_MAP_INSIGHTS = {
         "shows": "Spatial distribution of active agricultural fields, crop fallow, and cultivated croplands across Azamgarh District.",
         "highlighted": "Agriculture / Cropland (highlighted in yellow, #F2CF55). All other land covers are muted.",
         "concentration": "Concentrated extensively across the fertile central, eastern, and southern alluvial plains of Azamgarh.",
-        "trend": "Cultivated cropland decreased modestly from 2,920.1 km² (72.0%) in 2019 to 2,752.3 km² (67.9%) in 2025 (-167.8 km²), primarily driven by conversion to rural settlements and highway infrastructure.",
+        "trend": "See dynamic area KPIs and trend chart above; peri-urban conversion to settlements and highway corridors is the primary driver of cropland change.",
     },
     2: {
         "shows": "Spatial distribution of perennial tree canopies, horticultural orchards, and roadside green belts.",
@@ -80,7 +80,7 @@ CATEGORY_MAP_INSIGHTS = {
         "shows": "Spatial distribution of masonry buildings, settlements, commercial zones, paved roadways, and impervious infrastructure.",
         "highlighted": "Built-up Areas & Settlements (highlighted in red, #D92F35). All other land covers are muted.",
         "concentration": "Clustered densely around Azamgarh Municipal City, key tehsil towns (Sagri, Lalganj, Phoolpur), and radial highway corridors including the Purvanchal Expressway.",
-        "trend": "Rapid expansion from 510.8 km² (12.6%) in 2019 to 678.6 km² (16.7%) in 2025 (+167.8 km² / +32.9%), representing the primary driver of regional land transformation.",
+        "trend": "See dynamic area KPIs and trend chart above; settlement expansion and transit corridors represent the primary driver of regional land transformation.",
     },
     5: {
         "shows": "Spatial distribution of uncultivated open ground, sandy riverbeds, brick-kiln clearings, and exposed soil parcels.",
@@ -434,8 +434,9 @@ def render_sidebar(active_category: int | str | None = None):
         # 1. College Project Demonstration badge
         st.markdown('<span class="sidebar-badge">College Project Demonstration</span>', unsafe_allow_html=True)
 
-        # 2. Main Overview
+        # 2. Main Overview & Research Papers
         st.page_link("app.py", label="Main Overview", icon="🏠")
+        st.page_link("pages/page_research_papers_and_data_sources.py", label="Research Papers & Data Sources", icon="📚")
 
         # 3. Land Cover Analysis heading
         st.markdown("### 📊 Land Cover Analysis")
