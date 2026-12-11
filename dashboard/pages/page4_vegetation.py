@@ -161,38 +161,35 @@ def render_vegetation_page():
                     )
                 else:
                     st.subheader(f"🌱 Satellite Greenness Index (NDVI - {year_label})")
-                    grid_size = 100
-                    rng_seed = (int(sel_year) if isinstance(sel_year, int) else 2025) + 10
-                    rng = np.random.default_rng(rng_seed)
-                    base_ndvi = np.clip(rng.normal(0.65, 0.12, (grid_size, grid_size)), -0.1, 0.85)
-                    lons = np.linspace(82.80, 83.65, grid_size)
-                    lats = np.linspace(26.35, 25.70, grid_size)
-                    fig_ndvi = go.Figure(
-                        data=go.Heatmap(
-                            z=base_ndvi,
-                            x=lons,
-                            y=lats,
-                            colorscale="RdYlGn",
-                            zmin=-0.1,
-                            zmax=0.85,
-                            hovertemplate="<b>NDVI Index:</b> %{z:.2f}<br>Lon: %{x:.3f}°E<br>Lat: %{y:.3f}°N<extra></extra>",
+                    ndvi_file = Path("data/outputs/classified") / f"ndvi_{sel_year}.npy"
+                    if ndvi_file.is_file():
+                        ndvi_arr = np.load(ndvi_file)
+                        h_n, w_n = ndvi_arr.shape
+                        lons = np.linspace(82.80, 83.65, w_n)
+                        lats = np.linspace(26.35, 25.70, h_n)
+                        fig_ndvi = go.Figure(
+                            data=go.Heatmap(
+                                z=ndvi_arr,
+                                x=lons,
+                                y=lats,
+                                colorscale="RdYlGn",
+                                zmin=-0.1,
+                                zmax=0.85,
+                                hovertemplate="<b>NDVI Index:</b> %{z:.2f}<br>Lon: %{x:.3f}°E<br>Lat: %{y:.3f}°N<extra></extra>",
+                            )
                         )
-                    )
-                    fig_ndvi.update_layout(
-                        xaxis=dict(title="Longitude (°E)", range=[82.78, 83.67], showgrid=True, gridcolor="#e2e8f0"),
-                        yaxis=dict(title="Latitude (°N)", range=[25.68, 26.37], scaleanchor="x", scaleratio=1, showgrid=True, gridcolor="#e2e8f0"),
-                        margin=dict(l=10, r=10, t=10, b=10),
-                        height=440,
-                    )
-                    st.plotly_chart(fig_ndvi, use_container_width=True)
-                    st.markdown(
-                        """
-                        <div style="background:#fefce8; border:1px solid #fef08a; border-radius:6px; padding:8px 12px; margin-top:8px; font-size:12px; color:#854d0e;">
-                            <strong>⚠️ DEMONSTRATION / SYNTHETIC DATA:</strong> Live Sentinel-2 surface reflectance NDVI mosaic requires active Earth Engine processing. This view displays simulated canopy greenness for demonstration.
-                        </div>
-                        """,
-                        unsafe_allow_html=True,
-                    )
+                        fig_ndvi.update_layout(
+                            xaxis=dict(title="Longitude (°E)", range=[82.78, 83.67], showgrid=True, gridcolor="#e2e8f0"),
+                            yaxis=dict(title="Latitude (°N)", range=[25.68, 26.37], scaleanchor="x", scaleratio=1, showgrid=True, gridcolor="#e2e8f0"),
+                            margin=dict(l=10, r=10, t=10, b=10),
+                            height=440,
+                        )
+                        st.plotly_chart(fig_ndvi, use_container_width=True)
+                    else:
+                        st.info(
+                            f"Actual Sentinel-2 NDVI raster (`ndvi_{sel_year}.npy`) is not available in offline demonstration mode. "
+                            "Authenticate Google Earth Engine and run `python src/pipeline.py --mode live` to generate real multi-seasonal NDVI mosaics."
+                        )
 
             with col_trend:
                 st.subheader("📈 Multi-Year Vegetation Area Trend")
@@ -233,20 +230,19 @@ def render_vegetation_page():
             st.markdown("---")
             st.subheader("🔍 Localized Vegetation Shift Analysis")
 
-            grid_size = 100
-            rng = np.random.default_rng(42)
-            ndvi_2019 = rng.normal(0.65, 0.12, (grid_size, grid_size))
-            ndvi_2025 = ndvi_2019.copy()
-            ndvi_2025[40:55, 45:60] -= 0.35
-            _, decline_mask, decline_summary = detect_vegetation_decline_hotspots(ndvi_2019, ndvi_2025, decline_threshold=-0.15)
+            m19 = maps.get(2019, {}).get("data")
+            m25 = maps.get(2025, {}).get("data")
+            if m19 is not None and m25 is not None:
+                veg_loss_mask = (m19 == 2) & (m25 != 2)
+                veg_loss_pct = round(float(np.mean(veg_loss_mask) * 100.0), 2)
+            else:
+                veg_loss_pct = 0.0
 
             c_f1, c_f2 = st.columns([3, 2])
             with c_f1:
                 # Dynamic statistics for findings
-                m19 = maps.get(2019, {}).get("data")
-                m25 = maps.get(2025, {}).get("data")
-                v19 = calculate_class_areas(m19, total_reference_area_km2=4054.0).loc[lambda df: df["class_code"] == 2].iloc[0]["area_km2"] if m19 is not None else 410.3
-                v25 = calculate_class_areas(m25, total_reference_area_km2=4054.0).loc[lambda df: df["class_code"] == 2].iloc[0]["area_km2"] if m25 is not None else 410.3
+                v19 = calculate_class_areas(m19, total_reference_area_km2=4054.0).loc[lambda df: df["class_code"] == 2].iloc[0]["area_km2"] if m19 is not None else 0.0
+                v25 = calculate_class_areas(m25, total_reference_area_km2=4054.0).loc[lambda df: df["class_code"] == 2].iloc[0]["area_km2"] if m25 is not None else 0.0
                 v_diff = v25 - v19
 
                 st.markdown(
@@ -270,7 +266,7 @@ def render_vegetation_page():
                         <h4 style="margin:0 0 10px 0; color:#1e293b;">Canopy Shift Summary</h4>
                         <p style="font-size:13px; color:#475569; line-height:1.5; margin:0;">
                             • <strong>Stable Canopy Area:</strong> ~{v25:.1f} km²<br>
-                            • <strong>Disturbed Share:</strong> {decline_summary['decline_area_pct']}% of district territory<br>
+                            • <strong>Vegetation Loss (2019→2025):</strong> {veg_loss_pct}% of district territory<br>
                             • <strong>Protection Status:</strong> Canal-bank plantations and village groves act as crucial ecological buffers.
                         </p>
                     </div>
