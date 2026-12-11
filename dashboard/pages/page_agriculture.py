@@ -185,19 +185,24 @@ def render_agriculture_page():
                 m19 = maps.get(2019, {}).get("data")
                 m25 = maps.get(2025, {}).get("data")
                 if m19 is not None and m25 is not None:
-                    d19 = calculate_class_areas(m19, total_reference_area_km2=4054.0).loc[lambda df: df["class_code"] == 1].iloc[0]["area_km2"]
-                    d25 = calculate_class_areas(m25, total_reference_area_km2=4054.0).loc[lambda df: df["class_code"] == 1].iloc[0]["area_km2"]
+                    d19_df = calculate_class_areas(m19, total_reference_area_km2=4054.0)
+                    d25_df = calculate_class_areas(m25, total_reference_area_km2=4054.0)
+                    d19 = d19_df.loc[d19_df["class_code"] == 1].iloc[0]["area_km2"]
+                    d25 = d25_df.loc[d25_df["class_code"] == 1].iloc[0]["area_km2"]
                     diff_hist = d25 - d19
+                    b19 = d19_df.loc[d19_df["class_code"] == 4].iloc[0]["area_km2"]
+                    b25 = d25_df.loc[d25_df["class_code"] == 4].iloc[0]["area_km2"]
+                    built_gain = b25 - b19
                 else:
-                    d19, d25, diff_hist = 2920.1, 2752.3, -167.8
+                    d19, d25, diff_hist, built_gain = 0.0, 0.0, 0.0, 0.0
 
                 st.markdown(
                     f"""
                     <div style="background:#f8fafc; border:1px solid #e2e8f0; padding:16px; border-radius:6px;">
                         <h4 style="margin:0 0 10px 0; color:#1e293b;">Key Agricultural Findings (2019–2025 Historical)</h4>
                         <ul style="font-size:13.5px; color:#475569; line-height:1.6; margin:0; padding-left:20px;">
-                            <li><strong>Net Change:</strong> Cultivated cropland contracted dynamically from <strong>{d19:,.1f} km²</strong> in 2019 to <strong>{d25:,.1f} km²</strong> in 2025 (a net loss of <strong>{diff_hist:+.1f} km²</strong>).</li>
-                            <li><strong>Primary Conversion Destination:</strong> Farmland conversion was absorbed almost exclusively by <strong>Built-up Areas</strong> (+167.8 km²) through rural settlement expansion and highway corridors.</li>
+                            <li><strong>Net Change:</strong> Cultivated cropland changed dynamically from <strong>{d19:,.1f} km²</strong> in 2019 to <strong>{d25:,.1f} km²</strong> in 2025 (net change: <strong>{diff_hist:+.1f} km²</strong>).</li>
+                            <li><strong>Primary Conversion Destination:</strong> Farmland conversion was absorbed primarily by <strong>Built-up Areas</strong> (<strong>{built_gain:+.1f} km²</strong>) through rural settlement expansion and highway corridors.</li>
                             <li><strong>High Core Stability:</strong> Despite peri-urban encroachment, the fertile central and eastern agricultural core remains intact with high seasonal cropping intensity.</li>
                         </ul>
                     </div>
