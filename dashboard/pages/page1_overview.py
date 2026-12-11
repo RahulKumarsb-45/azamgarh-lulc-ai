@@ -15,10 +15,13 @@ import streamlit as st
 from dashboard.data_loader import (
     CLASS_COLORS,
     CLASS_NAMES,
+    is_demo_mode,
+    load_available_raster_maps,
     load_validation_metrics,
     render_legend_cards,
     render_sidebar,
 )
+from src.analysis.area_stats import calculate_class_areas
 
 
 def render_overview_page():
@@ -33,10 +36,30 @@ def render_overview_page():
         unsafe_allow_html=True,
     )
 
-    # Key Summary Statistics Cards
+    # Dynamic Summary Statistics from actual loaded rasters & validation metrics
+    maps = load_available_raster_maps()
+    latest_obs_year = max([y for y in maps.keys() if isinstance(y, int) and y <= 2026], default=None) if maps else None
+    dist_data: dict[str, float] = {}
+    dominant_text = "Data unavailable"
+    dominant_sub = "No classified raster loaded"
+
+    if latest_obs_year is not None and latest_obs_year in maps:
+        df_latest = calculate_class_areas(maps[latest_obs_year]["data"], total_reference_area_km2=4054.0)
+        for _, row in df_latest.iterrows():
+            dist_data[str(row["class_name"])] = round(float(row["percentage"]), 2)
+        top_row = df_latest.sort_values("percentage", ascending=False).iloc[0]
+        dominant_text = f"{top_row['class_name'].split('/')[0].strip()} ({top_row['percentage']:.1f}%)"
+        dominant_sub = f"Observed Baseline ({latest_obs_year})"
+
     metrics = load_validation_metrics()
-    accuracy_str = "88.4%" if metrics is None else f"{metrics.get('overall_accuracy_pct', 88.4)}%"
-    sample_cnt_str = "750 points" if metrics is None else f"{metrics.get('total_validation_samples', 750)} points"
+    if metrics is not None:
+        accuracy_str = f"{metrics.get('overall_accuracy_pct', 0.0):.2f}%"
+        sample_cnt_str = f"{metrics.get('total_validation_samples', 0)} points"
+    else:
+        accuracy_str = "Unavailable"
+        sample_cnt_str = "Validation pending"
+
+    mode_badge = "Synthetic Demo" if is_demo_mode() else "Live Satellite"
 
     col1, col2, col3, col4 = st.columns(4)
     with col1:
@@ -46,12 +69,12 @@ def render_overview_page():
         )
     with col2:
         st.markdown(
-            '<div class="kpi-card"><div class="kpi-title">Dominant Category</div><div class="kpi-val">Agriculture (~74%)</div><div class="kpi-sub">Indo-Gangetic Plain</div></div>',
+            f'<div class="kpi-card"><div class="kpi-title">Dominant Category</div><div class="kpi-val">{dominant_text}</div><div class="kpi-sub">{dominant_sub}</div></div>',
             unsafe_allow_html=True,
         )
     with col3:
         st.markdown(
-            '<div class="kpi-card"><div class="kpi-title">Timeframe</div><div class="kpi-val">2019 – 2035</div><div class="kpi-sub">Historical + Projected</div></div>',
+            f'<div class="kpi-card"><div class="kpi-title">Timeframe</div><div class="kpi-val">2019 – 2035</div><div class="kpi-sub">Status: {mode_badge}</div></div>',
             unsafe_allow_html=True,
         )
     with col4:
@@ -80,40 +103,32 @@ def render_overview_page():
         )
 
     with c_right:
-        st.subheader("📊 Land Cover Distribution")
-        dist_data = {
-            "Agriculture / Cropland": 74.2,
-            "Vegetation": 10.8,
-            "Built-up Areas": 10.5,
-            "Water Bodies": 2.4,
-            "Barren / Open Land": 2.1,
-        }
-        fig_donut = go.Figure(
-            data=[
-                go.Pie(
-                    labels=list(dist_data.keys()),
-                    values=list(dist_data.values()),
-                    hole=0.55,
-                    marker=dict(
-                        colors=[
-                            CLASS_COLORS[1],
-                            CLASS_COLORS[2],
-                            CLASS_COLORS[4],
-                            CLASS_COLORS[3],
-                            CLASS_COLORS[5],
-                        ]
-                    ),
-                    textinfo="label+percent",
-                    hoverinfo="label+value+percent",
-                )
-            ]
-        )
-        fig_donut.update_layout(
-            showlegend=False,
-            margin=dict(l=10, r=10, t=10, b=10),
-            height=270,
-        )
-        st.plotly_chart(fig_donut, use_container_width=True)
+        st.subheader(f"📊 Land Cover Distribution ({latest_obs_year or 'N/A'})")
+        if dist_data:
+            ordered_codes = [1, 2, 3, 4, 5]
+            labels = [CLASS_NAMES[c] for c in ordered_codes]
+            values = [dist_data.get(CLASS_NAMES[c], 0.0) for c in ordered_codes]
+            colors = [CLASS_COLORS[c] for c in ordered_codes]
+            fig_donut = go.Figure(
+                data=[
+                    go.Pie(
+                        labels=labels,
+                        values=values,
+                        hole=0.55,
+                        marker=dict(colors=colors),
+                        textinfo="label+percent",
+                        hoverinfo="label+value+percent",
+                    )
+                ]
+            )
+            fig_donut.update_layout(
+                showlegend=False,
+                margin=dict(l=10, r=10, t=10, b=10),
+                height=270,
+            )
+            st.plotly_chart(fig_donut, use_container_width=True)
+        else:
+            st.info("Classified raster data is currently unavailable.")
 
     st.markdown("---")
 
