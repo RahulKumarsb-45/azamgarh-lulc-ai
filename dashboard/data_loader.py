@@ -99,6 +99,7 @@ def render_category_map(
     height: int = 450,
     show_details: bool = True,
     show_synthetic_warning: bool = True,
+    chart_key: str | None = None,
 ) -> None:
     """Render a dedicated, consistent Azamgarh District map highlighting ONLY the selected class.
 
@@ -169,7 +170,8 @@ def render_category_map(
         plot_bgcolor="#f8fafc",
     )
 
-    st.plotly_chart(fig, use_container_width=True)
+    resolved_key = chart_key or f"cat_map_{class_code}_{str(year).replace(' ', '_')}_{height}_{int(show_details)}"
+    st.plotly_chart(fig, use_container_width=True, key=resolved_key)
 
     # Descriptive explanation below map (if full details requested)
     if show_details:
@@ -328,10 +330,28 @@ def render_category_comparison_section(
     col_m1, col_m2 = st.columns(2)
     with col_m1:
         st.markdown(f"##### 🗺️ 2025 Observed: {icon} {name}")
-        render_category_map(map_2025, class_code, year=2025, is_synthetic=is_synthetic, height=360, show_details=False, show_synthetic_warning=False)
+        render_category_map(
+            map_2025,
+            class_code,
+            year=2025,
+            is_synthetic=is_synthetic,
+            height=360,
+            show_details=False,
+            show_synthetic_warning=False,
+            chart_key=f"cmp_map_2025_{class_code}",
+        )
     with col_m2:
         st.markdown(f"##### 🔮 2030 Predicted: {icon} {name}")
-        render_category_map(map_2030, class_code, year=2030, is_synthetic=is_synthetic, height=360, show_details=False, show_synthetic_warning=False)
+        render_category_map(
+            map_2030,
+            class_code,
+            year=2030,
+            is_synthetic=is_synthetic,
+            height=360,
+            show_details=False,
+            show_synthetic_warning=False,
+            chart_key=f"cmp_map_2030_{class_code}",
+        )
 
     # Comparison Bar Chart & Faculty Explanation
     col_chart, col_exp = st.columns([1, 1])
@@ -355,7 +375,7 @@ def render_category_comparison_section(
             paper_bgcolor="#ffffff",
             plot_bgcolor="#f8fafc",
         )
-        st.plotly_chart(fig_cmp, use_container_width=True)
+        st.plotly_chart(fig_cmp, use_container_width=True, key=f"cmp_bar_{class_code}")
 
     with col_exp:
         st.markdown("##### 🎓 Faculty Explanation & Projection Drivers")
