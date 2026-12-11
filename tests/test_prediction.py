@@ -3,9 +3,12 @@ import numpy as np
 import pytest
 
 from src.models.prediction import (
+    SCENARIO_CONFIGS,
     calculate_transition_matrix,
     cellular_automata_markov_simulation,
+    compute_spatial_suitability,
     markov_prediction,
+    run_ca_markov_scenario,
     run_historical_backtest,
 )
 
@@ -89,4 +92,37 @@ def test_transition_probability_zero_changes():
     # Diagonal must be exactly 1.0
     for idx, c in enumerate([1, 2, 3, 4, 5]):
         assert pytest.approx(prob_df.iloc[idx, idx], 0.001) == 1.0
+
+
+def test_spatial_suitability_and_scenarios():
+    """Verify suitability layers and exploratory CA-Markov scenarios preserve row-stochasticity and bounds."""
+    grid = np.ones((30, 30), dtype=np.int32)
+    grid[10:15, 10:15] = 4
+    grid[2:5, :] = 3
+    grid[20:25, 20:25] = 2
+
+    suit = compute_spatial_suitability(grid)
+    assert set(suit.keys()) == {"urban_proximity", "water_proximity", "agriculture_mask", "vegetation_mask"}
+    assert suit["urban_proximity"].shape == (30, 30)
+    assert 0.0 <= float(np.min(suit["urban_proximity"])) <= float(np.max(suit["urban_proximity"])) <= 1.0
+
+    P = np.array([
+        [0.94, 0.01, 0.005, 0.04, 0.005],
+        [0.02, 0.94, 0.005, 0.03, 0.005],
+        [0.01, 0.01, 0.97,  0.005, 0.005],
+        [0.001, 0.001, 0.001, 0.995, 0.002],
+        [0.05, 0.02, 0.01,  0.05, 0.87],
+    ])
+
+    built_counts = {}
+    for scen in SCENARIO_CONFIGS:
+        sim_map, adj_df = run_ca_markov_scenario(grid, P, scenario=scen, iterations=5, seed=42)
+        assert sim_map.shape == grid.shape
+        assert set(np.unique(sim_map)).issubset({1, 2, 3, 4, 5})
+        for s in adj_df.sum(axis=1):
+            assert pytest.approx(s, 0.001) == 1.0
+        built_counts[scen] = int(np.sum(sim_map == 4))
+
+    assert built_counts["urban_expansion"] >= built_counts["conservation"]
+
 
