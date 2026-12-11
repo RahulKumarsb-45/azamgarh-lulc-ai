@@ -162,3 +162,36 @@ def test_five_analysis_pages_standalone_import_smoke():
         assert callable(render_fn), f"{fn_name} must be callable in {rel_path}"
 
 
+def test_research_papers_and_data_sources_page():
+    """Verify the Research Papers & Data Sources PDF page, embedded viewer, links, and download."""
+    import base64
+    import importlib.util
+    import re
+    from pathlib import Path
+
+    pdf_path = Path("dashboard/assets/Azamgarh_LULC_Research_Papers_and_Data_Links.pdf")
+    assert pdf_path.is_file(), "Original 5-page PDF must be stored in dashboard/assets/"
+    pdf_bytes = pdf_path.read_bytes()
+    assert len(pdf_bytes) > 10000
+    uris = re.findall(rb"/URI\s*\(([^)]+)\)", pdf_bytes)
+    assert len(uris) == 35, f"Expected 35 embedded URI links in original PDF, found {len(uris)}"
+
+    spec = importlib.util.spec_from_file_location(
+        "page_research_papers_and_data_sources",
+        str(Path("dashboard/pages/page_research_papers_and_data_sources.py").resolve()),
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    assert callable(module.render_research_papers_and_data_sources_page)
+    module.render_research_papers_and_data_sources_page()
+
+    html = module._build_pdfjs_viewer_html(base64.b64encode(pdf_bytes).decode("utf-8"))
+    assert "annotation-layer" in html
+    assert "getAnnotations" in html
+    assert 'target = "_blank"' in html
+    assert "data:application/pdf;base64," in html
+
+
+
