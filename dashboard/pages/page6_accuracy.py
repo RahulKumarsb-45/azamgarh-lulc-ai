@@ -63,9 +63,9 @@ def render_accuracy_page():
         eval_dict = metrics
 
     # Summary KPI cards
-    oa = eval_dict.get("overall_accuracy_pct", 88.4)
-    kappa = eval_dict.get("cohens_kappa", 0.84)
-    n_val = eval_dict.get("total_validation_samples", 750)
+    oa = float(eval_dict.get("overall_accuracy_pct", 0.0))
+    kappa = float(eval_dict.get("cohens_kappa", 0.0))
+    n_val = int(eval_dict.get("total_validation_samples", 0))
 
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Overall Accuracy", f"{oa:.1f}%", help="Percentage of correctly classified validation samples.")
@@ -119,13 +119,23 @@ def render_accuracy_page():
         acc_df = pd.DataFrame(rows)
         st.dataframe(acc_df, use_container_width=True, height=380)
 
+    # Olofsson et al. (2014) Area-Adjusted Accuracy & 95% Confidence Intervals
+    olofsson_df = eval_dict.get("olofsson_adjusted")
+    if isinstance(olofsson_df, pd.DataFrame) and not olofsson_df.empty:
+        st.markdown("---")
+        st.subheader("📐 Area-Adjusted Accuracy & 95% Confidence Intervals (Olofsson et al., 2014)")
+        adj_oa = eval_dict.get("area_adjusted_accuracy_pct")
+        if adj_oa is not None:
+            st.metric("Area-Adjusted Overall Accuracy (Olofsson 2014)", f"{adj_oa:.2f}%")
+        st.dataframe(olofsson_df, use_container_width=True, hide_index=True)
+
     # Simplified plain-English explanation
     st.markdown("---")
     st.subheader("💡 What Do These Results Mean?")
     st.markdown(
-        """
-        - **Overall Accuracy (88.4%):** Out of every 100 randomly sampled verification points in Azamgarh, roughly 88 are classified into the correct land category.
-        - **Agriculture & Water:** Show exceptionally high reliability because cultivated fields and open river/lake bodies exhibit distinct spectral characteristics in satellite imagery.
+        f"""
+        - **Overall Accuracy ({oa:.1f}%):** Out of every 100 validation points evaluated, roughly {oa:.0f} are classified into the correct land category.
+        - **Agriculture & Water:** Show strong reliability because cultivated fields and open water bodies exhibit distinct spectral characteristics in satellite imagery.
         - **Spatial Block Partitioning:** Instead of randomly picking adjacent pixels (which can inflate accuracy artificially), samples are split into separate 5 km blocks. This ensures the model is tested on genuinely unseen areas.
         """
     )
