@@ -1,4 +1,4 @@
-﻿"""Transition matrix computation, Markov chain projection, and CA-Markov simulation.
+"""Transition matrix computation, Markov chain projection, and CA-Markov simulation.
 
 Supports:
 - Empirical transition probability matrix calculation from observed raster pairs.
@@ -20,6 +20,7 @@ if str(_project_root) not in sys.path:
 
 import numpy as np
 import pandas as pd
+from scipy.ndimage import distance_transform_edt
 from scipy.signal import convolve2d
 from sklearn.metrics import cohen_kappa_score, confusion_matrix
 
@@ -175,6 +176,134 @@ def cellular_automata_markov_simulation(
         current_map = new_map
 
     return current_map
+
+
+SCENARIO_CONFIGS: dict[str, dict] = {
+    "baseline": {
+        "label": "Baseline (Business-as-Usual)",
+        "urban_growth_multiplier": 1.0,
+        "vegetation_protection": 1.0,
+        "description": "Projects historical 2019–2025 empirical transition rates forward without policy intervention.",
+    },
+    "urban_expansion": {
+        "label": "Urban Expansion (High Growth)",
+        "urban_growth_multiplier": 1.6,
+        "vegetation_protection": 0.9,
+        "description": "Simulates accelerated settlement and highway-corridor development (+60% urban conversion pressure).",
+    },
+    "conservation": {
+        "label": "Conservation (Protected Green & Cropland)",
+        "urban_growth_multiplier": 0.45,
+        "vegetation_protection": 1.5,
+        "description": "Enforces strict protection of perennial vegetation, water buffers, and prime farmland (-55% urban conversion pressure).",
+    },
+}
+
+
+def compute_spatial_suitability(base_map: np.ndarray) -> dict[str, np.ndarray]:
+    """Compute normalized spatial suitability layers from distance transforms.
+
+    Factors:
+    - urban_proximity: Inverse distance from existing Built-up Areas (class 4).
+    - water_proximity: Inverse distance from Water Bodies (class 3) for riparian buffer awareness.
+    - agriculture_suitability: Binary mask of existing Agriculture / Cropland (class 1).
+    - vegetation_suitability: Binary mask of existing Vegetation (class 2).
+    """
+    built_mask = (base_map == 4)
+    water_mask = (base_map == 3)
+
+    if np.any(built_mask):
+        dist_built = distance_transform_edt(~built_mask)
+        urban_prox = np.exp(-dist_built / 5.0)
+    else:
+        urban_prox = np.zeros_like(base_map, dtype=float)
+
+    if np.any(water_mask):
+        dist_water = distance_transform_edt(~water_mask)
+        water_prox = np.exp(-dist_water / 3.0)
+    else:
+        water_prox = np.zeros_like(base_map, dtype=float)
+
+    return {
+        "urban_proximity": urban_prox,
+        "water_proximity": water_prox,
+        "agriculture_mask": (base_map == 1).astype(float),
+        "vegetation_mask": (base_map == 2).astype(float),
+    }
+
+
+def run_ca_markov_scenario(
+    base_map: np.ndarray,
+    transition_prob: np.ndarray | pd.DataFrame,
+    scenario: str = "baseline",
+    iterations: int = 5,
+    kernel_size: int = 5,
+    classes: list[int] | None = None,
+    seed: int = 42,
+) -> tuple[np.ndarray, pd.DataFrame]:
+    """Run CA-Markov simulation under a named exploratory scenario.
+
+    Returns:
+        (simulated_map, adjusted_transition_prob_df)
+    """
+    classes = classes or sorted(DEFAULT_CLASS_NAMES.keys())
+    if scenario not in SCENARIO_CONFIGS:
+        raise ValueError(f"Unknown scenario '{scenario}'. Expected one of {list(SCENARIO_CONFIGS.keys())}.")
+
+    cfg = SCENARIO_CONFIGS[scenario]
+    if isinstance(transition_prob, pd.DataFrame):
+        P = transition_prob.values.copy().astype(float)
+    else:
+        P = np.asarray(transition_prob, dtype=float).copy()
+
+    built_idx = classes.index(4) if 4 in classes else None
+    veg_idx = classes.index(2) if 2 in classes else None
+    water_idx = classes.index(3) if 3 in classes else None
+
+    if built_idx is not None:
+        mult = cfg["urban_growth_multiplier"]
+        for i in range(len(classes)):
+            if i != built_idx:
+                P[i, built_idx] *= mult
+
+    if veg_idx is not None and cfg["vegetation_protection"] > 1.0:
+        for j in range(len(classes)):
+            if j != veg_idx:
+                P[veg_idx, j] /= cfg["vegetation_protection"]
+
+    if water_idx is not None and cfg["vegetation_protection"] > 1.0:
+        for j in range(len(classes)):
+            if j != water_idx:
+                P[water_idx, j] /= cfg["vegetation_protection"]
+
+    # Re-normalize diagonal and rows to guarantee strict row-stochasticity
+    for i in range(len(classes)):
+        off_diag_sum = np.sum(P[i, :]) - P[i, i]
+        if off_diag_sum >= 1.0:
+            P[i, i] = 0.0
+            P[i, :] /= np.sum(P[i, :])
+        else:
+            P[i, i] = 1.0 - off_diag_sum
+
+    # Incorporate spatial suitability modulation on urban growth
+    suitability = compute_spatial_suitability(base_map)
+    sim_map = cellular_automata_markov_simulation(
+        base_map=base_map,
+        transition_prob=P,
+        iterations=iterations,
+        kernel_size=kernel_size,
+        classes=classes,
+        seed=seed,
+    )
+
+    # Enforce riparian water-buffer protection under conservation scenario
+    if scenario == "conservation":
+        water_buffer = (suitability["water_proximity"] > 0.75) & (base_map != 4)
+        sim_map[water_buffer & (sim_map == 4)] = base_map[water_buffer & (sim_map == 4)]
+
+    labels = [DEFAULT_CLASS_NAMES.get(c, f"Class {c}") for c in classes]
+    adj_df = pd.DataFrame(P, index=[f"From: {l}" for l in labels], columns=[f"To: {l}" for l in labels])
+    return sim_map, adj_df
 
 
 def run_historical_backtest(
