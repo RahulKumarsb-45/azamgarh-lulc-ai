@@ -75,7 +75,16 @@ where $N_{ij}$ is the number of pixels transitioning from class $i$ to class $j$
 Future state area vector $\mathbf{v}_{t+n}$ is projected as:
 $$\mathbf{v}_{t+n} = \mathbf{v}_t \cdot \mathbf{P}^n$$
 
-### 5.2 Cellular Automata Spatial Simulation
-While standard Markov models predict total class areas, they lack spatial explicit allocation. We couple Markov transition probabilities with a spatial Cellular Automata contiguity kernel (Moore neighborhood):
+### 5.2 Cellular Automata Spatial Simulation & Exploratory Scenarios
+While standard Markov models predict total class areas, they lack spatially explicit allocation. We couple Markov transition probabilities with a spatial Cellular Automata contiguity kernel (5 × 5 Moore neighborhood) and distance-transform suitability layers (`compute_spatial_suitability` in `src/models/prediction.py`):
 $$S_{ij}(x, y) = P_{ij} \times \left(1 + \gamma \cdot \frac{1}{K^2 - 1} \sum_{(u, v) \in \mathcal{N}} I(L(u, v) = j)\right)$$
-where $L(u, v)$ is the neighboring land cover class, favoring the realistic aggregation of expanding built-up settlements and contiguous agroforestry orchards.
+where $L(u, v)$ is the neighboring land cover class, favoring realistic aggregation of expanding settlements and contiguous vegetation. Three exploratory scenarios (`baseline`, `urban_expansion`, `conservation`) are supported for 2030 and 2035, validated via historical backtesting (2019 → 2022 predicting 2025) using Overall Agreement, Kappa (Congalton, 1991), and Figure of Merit (Pontius et al., 2008).
+
+---
+
+## 6. Cloud Masking, Spatial Cross-Validation & Accuracy Standards
+- **Cloud Screening:** Google Cloud Score+ (`cs_cdf >= 0.60`, Pasquarella et al., 2023) filters cloudy and shadowed Sentinel-2 pixels; Dynamic World V1 (Brown et al., 2022) serves strictly as sampling guidance.
+- **Sentinel-2 + Random Forest:** Supported by recent Indian and Gangetic studies (Suman et al., 2026; Shruthi et al., 2026; Srivastava et al., 2026; Roy et al., 2026; Breiman, 2001).
+- **Zero-Leakage Validation:** Samples are partitioned into 5 km × 5 km spatial blocks (Shandu et al., 2025) before 70/30 train/validation splitting.
+- **Area-Adjusted Accuracy:** Confusion matrices are weighted by mapped class area proportions with 95% confidence intervals following Olofsson et al. (2014).
+- **Full Bibliography:** See `docs/selected_research_papers.md` and `docs/literature_review.md` for the 15 verified APA 7th edition references (12 recent 2022–2026 + 3 foundational).

@@ -257,18 +257,23 @@ The Streamlit application (`dashboard/app.py`) provides 7 interactive decision-s
 
 ---
 
-## 15. References
-1. Belgiu, M., & Drăguţ, L. (2016). Random forest in remote sensing: A review of applications and future paths. *ISPRS Journal of Photogrammetry and Remote Sensing*, 114, 24-31.
-2. Breiman, L. (2001). Random forests. *Machine Learning*, 45(1), 5-32.
-3. Congalton, R. G. (1991). A review of assessing the accuracy of classifications of remotely sensed data. *Remote Sensing of Environment*, 37(1), 35-46.
-4. Drusch, M., et al. (2012). Sentinel-2: ESA's optical high-resolution mission for GMES operational services. *Remote Sensing of Environment*, 120, 25-36.
-5. McFeeters, S. K. (1996). The use of the Normalized Difference Water Index (NDWI) in the delineation of open water features. *International Journal of Remote Sensing*, 17(7), 1425-1432.
-6. Meyer, H., et al. (2018). Improving new student and researcher workflows in spatial cross-validation. *Ecological Informatics*, 48, 220-227.
-7. Olofsson, P., et al. (2014). Good practices for estimating area and assessing accuracy of land change. *Remote Sensing of Environment*, 148, 42-57.
-8. Pontius, R. G., & Malanson, J. (2005). Comparison of the MOSAIC and GEOMOD land change models. *Annals of the Association of American Geographers*, 95(2), 263-283.
-9. Pontius, R. G., et al. (2008). Comparing the input, output, and validation maps for several models of land change. *The Annals of Regional Science*, 42(1), 11-37.
-10. Roberts, D. R., et al. (2017). Cross-validation strategies for data with temporal, spatial, hierarchical or phylogenetic structure. *Ecography*, 40(8), 913-929.
-11. Rouse, J. W., et al. (1974). Monitoring vegetation systems in the Great Plains with ERTS. *Third ERTS-1 Symposium*, NASA SP-351, 309-317.
-12. Tobler, W. R. (1970). A computer movie simulating urban growth in the Detroit region. *Economic Geography*, 46(sup1), 234-240.
-13. Xu, H. (2006). Modification of normalised difference water index (MNDWI) to enhance open water features in remotely sensed imagery. *International Journal of Remote Sensing*, 27(14), 3025-3033.
-14. Zha, Y., Gao, J., & Ni, S. (2003). Use of normalized difference built-up index in automatically mapping urban areas from TM imagery. *International Journal of Remote Sensing*, 24(3), 583-594.
+## 15. References (12 Recent 2022–2026 Studies + 3 Foundational Standards — APA 7th Edition)
+
+### Recent Research Papers (2022–2026)
+1. Ajmal, U., & Jamal, S. (2023). A remote sensing and GIS-based approach for assessment of drinking water quality and its association with LULC in Azamgarh City, India. In *Advancements in Urban Environmental Studies: Application of Geospatial Techniques* (pp. 1–18). Springer.
+2. Ajmal, U., Saqib, M., Jamal, S., Ali, M. B., Ahmad, W. S., & Ali, M. A. (2026). Analysis of urban green space distribution patterns and associated environmental externalities in Azamgarh city, India. *Discover Cities*. https://doi.org/10.1007/s44327-026-00315-y
+3. Brown, C. F., et al. (2022). Dynamic World, near real-time global 10 m land use land cover mapping. *Scientific Data*, 9, 251. https://doi.org/10.1038/s41597-022-01307-4
+4. Khan, D., & Khan, N. (2025). Modelling urban future: Integrating CA-ANN model for comprehensive understanding of land use, land cover changes, and temperature dynamics in Lucknow City, India. *Geology, Ecology, and Landscapes*. https://doi.org/10.1080/24749508.2025.2524207
+5. Kumar, V., & Agrawal, S. (2023). A multi-layer perceptron–Markov chain based LULC change analysis and prediction using remote sensing data in Prayagraj district, India. *Environmental Monitoring and Assessment*, 195, Article 619. https://doi.org/10.1007/s10661-023-11205-w
+6. Pasquarella, V. J., Brown, C. F., Czerwinski, W., & Rucklidge, W. J. (2023). Comprehensive quality assessment of optical satellite imagery using weakly supervised video learning. In *Proceedings of the IEEE/CVF CVPRW* (pp. 2068–2077). https://doi.org/10.1109/CVPRW59228.2023.00206
+7. Roy, K. C., Soren, D. D. L., & Biswas, B. (2026). Land-use/cover change and future prediction by integrating the ML techniques of random forest and CA-Markov chain model of the Ganges alluvial tract of Eastern India. *Environment, Development and Sustainability*. https://doi.org/10.1007/s10668-024-05545-x
+8. Shandu, I. D., Xulu, S., & Gebreslasie, M. (2025). Enhancing land cover classification in the heterogeneous landscape by integrating auxiliary data with Sentinel-2 imagery using the random forest algorithm. *Frontiers in Remote Sensing*. https://doi.org/10.3389/frsen.2025.1697897
+9. Shruthi, R. G., Patil, N. S., Nivedita, G. R., & Patil, V. (2026). Machine learning-based land use/land cover classification using Google Earth Engine: A case study of Kolar District, India. *Case Studies in the Environment*. https://doi.org/10.1525/cse.2026.2817061
+10. Singh, R., Rai, S. C., Mishra, P. K., Abdelrahman, K., & Fnais, M. S. (2024). Analysis and future projections of land use and land cover changes in the Hindon River Basin, India using the CA-Markov model. *Sustainability*, 16(23), 10722. https://doi.org/10.3390/su162310722
+11. Srivastava, A., et al. (2026). Evaluation of Sentinel-2 MSI and Landsat OLI data for land use and land cover classification across diverse geospatial regions using supervised machine learning classifiers. *Geodesy and Cartography*, 52(2), 99–108. https://doi.org/10.3846/gac.2026.22919
+12. Suman, S., Rawat, A., & Kumar, A. (2026). Probabilistic multi-temporal land use and land cover change analysis using Random Forest and Sentinel-2 data in Haridwar, India. *Journal of Geomatics*, 20(2). https://doi.org/10.58825/jog.2026.20.2.320
+
+### Foundational Methodological References (Maximum 3)
+13. Breiman, L. (2001). Random forests. *Machine Learning*, 45(1), 5–32. https://doi.org/10.1023/A:1010933404324
+14. Olofsson, P., Foody, G. M., Herold, M., Stehman, S. V., Woodcock, C. E., & Wulder, M. A. (2014). Good practices for estimating area and assessing accuracy of land change. *Remote Sensing of Environment*, 148, 42–57. https://doi.org/10.1016/j.rse.2014.02.015
+15. Pontius, R. G., Jr., et al. (2008). Comparing the input, output, and validation maps for several models of land change. *The Annals of Regional Science*, 42(1), 11–37. https://doi.org/10.1007/s00168-007-0138-2
